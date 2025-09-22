@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Optimizador Lineal Pro</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/pintura.css') }}">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="header-content">
+                <div class="logo">
+                    <i class="fas fa-chart-line"></i>
+                    <span>Optimizador Lineal Pro</span>
+                </div>
+                <div class="header-subtitle">Solución Avanzada de Programación Lineal</div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            {% if error %}
+            <div class="alert alert-error">
+                <i class="fas fa-exclamation-triangle"></i>
+                <span>{{ error }}</span>
+            </div>
+            {% endif %}
+            
+            {% if not resultado %}
+            <!-- Problem Input Section -->
+            <div class="input-section">
+                <div class="section-header">
+                    <h2><i class="fas fa-cogs"></i> Configuración del Problema</h2>
+                    <p>Define los parámetros de tu problema de optimización</p>
+                </div>
+
+                <form method="post" id="problemaForm" class="problem-form">
+                    <!-- Problem Type Card -->
+                    <div class="input-card">
+                        <div class="card-header">
+                            <i class="fas fa-target"></i>
+                            <h3>Tipo de Optimización</h3>
+                        </div>
+                        <div class="card-content">
+                            <div class="radio-group">
+                                <label class="radio-option">
+                                    <input type="radio" name="tipo_problema" value="1" required>
+                                    <span class="radio-custom"></span>
+                                    <div class="radio-content">
+                                        <i class="fas fa-arrow-up"></i>
+                                        <span>Maximizar</span>
+                                        <small>Buscar el valor máximo</small>
+                                    </div>
+                                </label>
+                                <label class="radio-option">
+                                    <input type="radio" name="tipo_problema" value="2">
+                                    <span class="radio-custom"></span>
+                                    <div class="radio-content">
+                                        <i class="fas fa-arrow-down"></i>
+                                        <span>Minimizar</span>
+                                        <small>Buscar el valor mínimo</small>
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Variables Card -->
+                    <div class="input-card">
+                        <div class="card-header">
+                            <i class="fas fa-variables"></i>
+                            <h3>Variables de Decisión</h3>
+                        </div>
+                        <div class="card-content">
+                            <div class="variables-grid">
+                                <div class="variable-input">
+                                    <label for="nombre_x">Primera Variable</label>
+                                    <div class="input-wrapper">
+                                        <i class="fas fa-x"></i>
+                                        <input type="text" name="nombre_x" id="nombre_x" value="x" required>
+                                    </div>
+                                </div>
+                                <div class="variable-input">
+                                    <label for="nombre_y">Segunda Variable</label>
+                                    <div class="input-wrapper">
+                                        <i class="fas fa-y"></i>
+                                        <input type="text" name="nombre_y" id="nombre_y" value="y" required>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Objective Function Card -->
+                    <div class="input-card">
+                        <div class="card-header">
+                            <i class="fas fa-function"></i>
+                            <h3>Función Objetivo</h3>
+                        </div>
+                        <div class="card-content">
+                            <div class="objective-function">
+                                <div class="function-display">
+                                    <span class="function-label">Z =</span>
+                                    <div class="coefficient-input">
+                                        <input type="number" name="coef_x" step="0.1" placeholder="0" required>
+                                        <span class="variable-display" id="var_x">x</span>
+                                    </div>
+                                    <span class="operator">+</span>
+                                    <div class="coefficient-input">
+                                        <input type="number" name="coef_y" step="0.1" placeholder="0" required>
+                                        <span class="variable-display" id="var_y">y</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Constraints Card -->
+                    <div class="input-card">
+                        <div class="card-header">
+                            <i class="fas fa-balance-scale"></i>
+                            <h3>Restricciones</h3>
+                        </div>
+                        <div class="card-content">
+                            <div class="constraints-control">
+                                <label for="num_restricciones">Número de restricciones:</label>
+                                <div class="number-input">
+                                    <button type="button" class="btn-number" onclick="changeConstraints(-1)">-</button>
+                                    <input type="number" name="num_restricciones" id="num_restricciones" min="1" max="10" value="2" required>
+                                    <button type="button" class="btn-number" onclick="changeConstraints(1)">+</button>
+                                </div>
+                            </div>
+                            
+                            <div id="restricciones-container" class="constraints-list">
+                                <!-- Se llenará con JavaScript -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Submit Button -->
+                    <div class="submit-section">
+                        <button type="submit" class="btn-solve" onclick="return validarFormulario()">
+                            <i class="fas fa-play"></i>
+                            <span>Resolver Problema</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            {% else %}
+            <!-- Results Section -->
+            <div class="results-section">
+                <div class="section-header">
+                    <h2><i class="fas fa-chart-bar"></i> Resultados de la Optimización</h2>
+                    <p>Análisis completo de tu problema de programación lineal</p>
+                </div>
+
+                <!-- Results Cards -->
+                <div class="results-grid">
+                    <div class="result-card primary">
+                        <div class="card-icon">
+                            <i class="fas fa-trophy"></i>
+                        </div>
+                        <div class="card-content">
+                            <h3>Valor Óptimo</h3>
+                            <div class="result-value">{{ resultado.z }}</div>
+                            <div class="result-type">{{ resultado.tipo_texto }}</div>
+                        </div>
+                    </div>
+
+                    <div class="result-card">
+                        <div class="card-icon">
+                            <i class="fas fa-variable"></i>
+                        </div>
+                        <div class="card-content">
+                            <h3>{{ resultado.nombre_x }}</h3>
+                            <div class="result-value">{{ resultado.x }}</div>
+                            <div class="result-label">Primera Variable</div>
+                        </div>
+                    </div>
+
+                    <div class="result-card">
+                        <div class="card-icon">
+                            <i class="fas fa-variable"></i>
+                        </div>
+                        <div class="card-content">
+                            <h3>{{ resultado.nombre_y }}</h3>
+                            <div class="result-value">{{ resultado.y }}</div>
+                            <div class="result-label">Segunda Variable</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Chart Section -->
+                <div class="chart-section">
+                    <div class="chart-header">
+                        <h3><i class="fas fa-chart-area"></i> Visualización Gráfica</h3>
+                        <p>Región factible y punto óptimo</p>
+                    </div>
+                    
+                    <div class="chart-container">
+                        <div class="chart-wrapper">
+                            <img id="graficoImg" src="{{ resultado.grafico }}" alt="Gráfico de la solución">
+                            <div class="chart-overlay">
+                                <div class="zoom-controls">
+                                    <button class="zoom-btn" onclick="zoomIn()" title="Acercar">
+                                        <i class="fas fa-plus"></i>
+                                    </button>
+                                    <button class="zoom-btn" onclick="zoomOut()" title="Alejar">
+                                        <i class="fas fa-minus"></i>
+                                    </button>
+                                    <button class="zoom-btn" onclick="resetZoom()" title="Restablecer">
+                                        <i class="fas fa-home"></i>
+                                    </button>
+                                </div>
+                                <div class="zoom-info" id="zoomInfo">
+                                    <i class="fas fa-search"></i>
+                                    <span>100%</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="chart-legend">
+                            <div class="legend-item">
+                                <div class="legend-color optimal"></div>
+                                <span>Punto Óptimo</span>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-color feasible"></div>
+                                <span>Región Factible</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="action-buttons">
+                    <a href="{{ url_for('index') }}" class="btn-secondary">
+                        <i class="fas fa-plus"></i>
+                        <span>Nuevo Problema</span>
+                    </a>
+                    <button class="btn-primary" onclick="window.print()">
+                        <i class="fas fa-print"></i>
+                        <span>Imprimir Resultados</span>
+                    </button>
+                </div>
+            </div>
+            {% endif %}
+        </main>
+    </div>
+
+    <script>
+        // Form validation
+        function validarFormulario() {
+            const tipoProblema = document.querySelector('input[name="tipo_problema"]:checked');
+            if (!tipoProblema) {
+                showNotification('Por favor selecciona el tipo de problema', 'error');
+                return false;
+            }
+            
+            const nombreX = document.getElementById('nombre_x').value.trim();
+            const nombreY = document.getElementById('nombre_y').value.trim();
+            if (!nombreX || !nombreY) {
+                showNotification('Por favor ingresa nombres para ambas variables', 'error');
+                return false;
+            }
+            
+            const coefX = document.querySelector('input[name="coef_x"]').value;
+            const coefY = document.querySelector('input[name="coef_y"]').value;
+            if (!coefX || !coefY) {
+                showNotification('Por favor ingresa los coeficientes de la función objetivo', 'error');
+                return false;
+            }
+            
+            const numRestricciones = parseInt(document.getElementById('num_restricciones').value);
+            for (let i = 0; i < numRestricciones; i++) {
+                const a = document.querySelector(`input[name="restriccion_${i}_a"]`).value;
+                const b = document.querySelector(`input[name="restriccion_${i}_b"]`).value;
+                const c = document.querySelector(`input[name="restriccion_${i}_c"]`).value;
+                const signo = document.querySelector(`select[name="restriccion_${i}_signo"]`).value;
+                
+                if (!a || !b || !c || !signo) {
+                    showNotification(`Por favor completa la restricción ${i + 1}`, 'error');
+                    return false;
+                }
+            }
+            
+            return true;
+        }
+
+        // Update variables display
+        function actualizarVariables() {
+            const nombreX = document.getElementById('nombre_x').value || 'x';
+            const nombreY = document.getElementById('nombre_y').value || 'y';
+            document.getElementById('var_x').textContent = nombreX;
+            document.getElementById('var_y').textContent = nombreY;
+        }
+
+        // Change constraints number
+        function changeConstraints(delta) {
+            const input = document.getElementById('num_restricciones');
+            const newValue = Math.max(1, Math.min(10, parseInt(input.value) + delta));
+            input.value = newValue;
+            generarRestricciones();
+        }
+
+        // Generate constraints
+        function generarRestricciones() {
+            const numRestricciones = parseInt(document.getElementById('num_restricciones').value) || 2;
+            const container = document.getElementById('restricciones-container');
+            const nombreX = document.getElementById('nombre_x').value || 'x';
+            const nombreY = document.getElementById('nombre_y').value || 'y';
+            
+            container.innerHTML = '';
+            
+            for (let i = 0; i < numRestricciones; i++) {
+                const constraintDiv = document.createElement('div');
+                constraintDiv.className = 'constraint-item';
+                constraintDiv.innerHTML = `
+                    <div class="constraint-header">
+                        <i class="fas fa-grip-vertical"></i>
+                        <span>Restricción ${i + 1}</span>
+                    </div>
+                    <div class="constraint-formula">
+                        <div class="coefficient-group">
+                            <input type="number" name="restriccion_${i}_a" step="0.1" placeholder="a" required>
+                            <span class="variable">${nombreX}</span>
+                        </div>
+                        <span class="operator">+</span>
+                        <div class="coefficient-group">
+                            <input type="number" name="restriccion_${i}_b" step="0.1" placeholder="b" required>
+                            <span class="variable">${nombreY}</span>
+                        </div>
+                        <select name="restriccion_${i}_signo" required>
+                            <option value="<=">≤</option>
+                            <option value=">=">≥</option>
+                            <option value="=">=</option>
+                        </select>
+                        <input type="number" name="restriccion_${i}_c" step="0.1" placeholder="c" required>
+                    </div>
+                `;
+                container.appendChild(constraintDiv);
+            }
+        }
+
+        // Notification system
+        function showNotification(message, type = 'info') {
+            const notification = document.createElement('div');
+            notification.className = `notification notification-${type}`;
+            notification.innerHTML = `
+                <i class="fas fa-${type === 'error' ? 'exclamation-triangle' : 'info-circle'}"></i>
+                <span>${message}</span>
+            `;
+            
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.classList.add('show');
+            }, 100);
+            
+            setTimeout(() => {
+                notification.classList.remove('show');
+                setTimeout(() => {
+                    document.body.removeChild(notification);
+                }, 300);
+            }, 3000);
+        }
+
+        // Chart zoom functionality
+        let currentZoom = 1;
+        let isDragging = false;
+        let startX, startY, translateX = 0, translateY = 0;
+
+        function updateTransform() {
+            const img = document.getElementById('graficoImg');
+            const zoomInfo = document.getElementById('zoomInfo');
+            if (img && zoomInfo) {
+                img.style.transform = `scale(${currentZoom}) translate(${translateX}px, ${translateY}px)`;
+                zoomInfo.querySelector('span').textContent = `${Math.round(currentZoom * 100)}%`;
+            }
+        }
+
+        function zoomIn() {
+            currentZoom = Math.min(currentZoom * 1.2, 3);
+            updateTransform();
+        }
+
+        function zoomOut() {
+            currentZoom = Math.max(currentZoom / 1.2, 0.5);
+            updateTransform();
+        }
+
+        function resetZoom() {
+            currentZoom = 1;
+            translateX = 0;
+            translateY = 0;
+            updateTransform();
+        }
+
+        // Event listeners
+        document.addEventListener('DOMContentLoaded', function() {
+            // Update variables when input changes
+            const nombreX = document.getElementById('nombre_x');
+            const nombreY = document.getElementById('nombre_y');
+            if (nombreX && nombreY) {
+                nombreX.addEventListener('input', actualizarVariables);
+                nombreY.addEventListener('input', actualizarVariables);
+                generarRestricciones();
+            }
+
+            // Chart interaction
+            const img = document.getElementById('graficoImg');
+            if (img) {
+                img.addEventListener('mousedown', (e) => {
+                    if (currentZoom > 1) {
+                        isDragging = true;
+                        startX = e.clientX - translateX;
+                        startY = e.clientY - translateY;
+                        img.style.cursor = 'grabbing';
+                    }
+                });
+
+                document.addEventListener('mousemove', (e) => {
+                    if (!isDragging || currentZoom <= 1) return;
+                    e.preventDefault();
+                    
+                    const newTranslateX = e.clientX - startX;
+                    const newTranslateY = e.clientY - startY;
+                    
+                    const container = img.parentElement;
+                    const containerRect = container.getBoundingClientRect();
+                    const imgRect = img.getBoundingClientRect();
+                    const scaledWidth = imgRect.width * currentZoom;
+                    const scaledHeight = imgRect.height * currentZoom;
+                    
+                    const maxTranslateX = Math.max(0, (scaledWidth - containerRect.width) / 2);
+                    const maxTranslateY = Math.max(0, (scaledHeight - containerRect.height) / 2);
+                    
+                    translateX = Math.max(-maxTranslateX, Math.min(maxTranslateX, newTranslateX));
+                    translateY = Math.max(-maxTranslateY, Math.min(maxTranslateY, newTranslateY));
+                    
+                    updateTransform();
+                });
+
+                document.addEventListener('mouseup', () => {
+                    isDragging = false;
+                    if (img) {
+                        img.style.cursor = currentZoom > 1 ? 'grab' : 'default';
+                    }
+                });
+
+                updateTransform();
+            }
+        });
+    </script>
+</body>
+</html>
